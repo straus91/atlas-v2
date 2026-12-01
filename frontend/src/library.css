@@ -336,3 +336,20 @@ table.admin-table th:last-child { position: static; }
 .pivot-pickers { margin: 4px 0 10px; gap: 14px; }
 .cards-desk .admin-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0; }
 .cards-desk .admin-tools input { flex: 1 1 260px; }
+
+/* ------------------------------------------------------------------ comparison (#/compare) */
+.compare-pair { margin-top: 28px; }
+.compare-pair > h2 { margin-bottom: 4px; }
+.compare-pair .panel { margin-top: 12px; }
+.side-name { font-size: 0.95rem; margin: 0 0 4px; }
+.side-name .muted { font-weight: 400; }
+.bars .bar-row.none .bar-value { color: var(--muted); font-weight: 400; }
+table.side-by-side { border-collapse: collapse; margin-top: 14px; width: auto; min-width: min(560px, 100%); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.compare .table-wrap { border: 0; }
+table.side-by-side th { background: none; white-space: normal; }
+table.side-by-side td { border-top: 0; }
+table.side-by-side th, table.side-by-side td { padding: 7px 18px 7px 0; text-align: right; border-bottom: 1px solid var(--line); }
+table.side-by-side thead th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+table.side-by-side tbody th { text-align: left; font-weight: 400; }
+table.side-by-side tbody td { font-weight: 600; }
+table.side-by-side tbody td.muted { font-weight: 400; }

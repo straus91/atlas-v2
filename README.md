@@ -15,6 +15,10 @@ cards ATLAS publishes and shows them differently.
   columns the reader chooses (modality, subspecialty, intended use, metric, population, year,
   type, journal), cards per year, completeness, the journals the cards' papers appeared in,
   tasks and metrics. Every number is a link to those cards.
+- **Comparison** (`/#/compare`, not in the menu): ATLAS today beside ATLAS V2. On the left the
+  cards read from atlas.rsna.org, on the right the same cards plus the new ones; a table of
+  totals, then each chart drawn twice with the same rows and the same scale. It opens only from
+  its address. Like every page it shows a visitor published cards only.
 - **Author review**: a card can carry a gold star, "Author-reviewed". In the **Admin** page an
   administrator switches on validation emails, ticks cards, and their contact persons get a
   personal link. Behind it they either confirm the card with one button or go through it section

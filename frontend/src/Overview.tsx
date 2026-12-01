@@ -16,9 +16,9 @@ const SCOPES: { key: Scope; label: string }[] = [
   { key: 'model', label: 'Models' },
 ]
 const typeFilter = (scope: Scope): Chosen => (scope === 'all' ? {} : { type: [scope === 'dataset' ? 'Dataset' : 'Model'] })
-const plural = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`
+export const plural = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`
 
-function tally<Item>(cards: Item[], values: (card: Item) => string[]): [string, number][] {
+export function tally<Item>(cards: Item[], values: (card: Item) => string[]): [string, number][] {
   const counts = new Map<string, number>()
   for (const card of cards) for (const value of values(card)) counts.set(value, (counts.get(value) ?? 0) + 1)
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -248,14 +248,24 @@ function Coverage({ cards, scope, rowKey, columnKey }: { cards: LibraryCard[]; s
   )
 }
 
-function Years({ cards }: { cards: LibraryCard[] }) {
+/** The years a chart spans and its tallest column, so two charts can be drawn to the same measure. */
+export interface YearFrame { first: number; last: number; tallest: number }
+
+export function yearFrame(cards: LibraryCard[]): YearFrame | null {
+  const perYear = new Map<number, number>()
+  for (const card of cards) if (card.year !== null) perYear.set(card.year, (perYear.get(card.year) ?? 0) + 1)
+  if (!perYear.size) return null
+  return { first: Math.min(...perYear.keys()), last: Math.max(...perYear.keys()), tallest: Math.max(...perYear.values()) }
+}
+
+/** `frame` draws the chart to another chart's years and height; `base` is added to every link (for example "On ATLAS" only). */
+export function Years({ cards, frame, base = {} }: { cards: LibraryCard[]; frame?: YearFrame; base?: Chosen }) {
   const stated = cards.filter((card) => card.year !== null)
-  if (!stated.length) return <p className="muted">No card states a year.</p>
-  const first = Math.min(...stated.map((card) => card.year!))
-  const last = Math.max(...stated.map((card) => card.year!))
+  const measure = frame ?? yearFrame(cards)
+  if (!stated.length || !measure) return <p className="muted">No card states a year.</p>
+  const { first, last, tallest } = measure
   const years = Array.from({ length: last - first + 1 }, (_, offset) => first + offset)
   const of = (year: number, type: LibraryCard['type']) => stated.filter((card) => card.year === year && card.type === type).length
-  const tallest = Math.max(...years.map((year) => of(year, 'dataset') + of(year, 'model')))
   const missing = cards.length - stated.length
   return (
     <>
@@ -268,7 +278,7 @@ function Years({ cards }: { cards: LibraryCard[] }) {
           const [datasets, models] = [of(year, 'dataset'), of(year, 'model')]
           const total = datasets + models
           return (
-            <a className="column" key={year} href={libraryLink({ year: [String(year)] })}
+            <a className="column" key={year} href={libraryLink({ ...base, year: [String(year)] })}
               title={`${year}: ${plural(datasets, 'dataset', 'datasets')}, ${plural(models, 'model', 'models')}`}>
               <span className="column-value">{total || ''}</span>
               <span className="column-stack" style={{ height: `${Math.round((total / tallest) * COLUMN_HEIGHT)}px` }}>
@@ -282,7 +292,7 @@ function Years({ cards }: { cards: LibraryCard[] }) {
       </div>
       {missing > 0 && (
         <p className="muted fine">
-          <a href={libraryLink({ year: [NOT_STATED] })}>{plural(missing, 'card does', 'cards do')} not state a year</a>.
+          <a href={libraryLink({ ...base, year: [NOT_STATED] })}>{plural(missing, 'card does', 'cards do')} not state a year</a>.
         </p>
       )}
     </>
@@ -296,27 +306,42 @@ interface BarsProps {
   label?: (value: string) => string
   /** The bars' colour: orange for models (the default), neutral when the cards are of both kinds. */
   tone?: 'model' | 'all'
+  /** The count a full-width bar stands for, when two charts share one measure. The longest row, if not given. */
+  longest?: number
+  /** A short note after a row's count, for example "+12". Room for it is kept in every row, so two charts given `extra` share one measure. */
+  extra?: (value: string, count: number) => string
 }
 
 /** Horizontal bars, most frequent first, the count at the tip. One series, so no legend. */
-function Bars({ rows, link, unit, label = (value) => value, tone = 'model' }: BarsProps) {
-  const longest = Math.max(1, ...rows.map(([, count]) => count))
+export function Bars({ rows, link, unit, label = (value) => value, tone = 'model', longest: given, extra }: BarsProps) {
+  const longest = given ?? Math.max(1, ...rows.map(([, count]) => count))
   if (!rows.length) return <p className="muted">No card states this.</p>
   return (
     <ul className="bars">
-      {rows.map(([value, count]) => (
-        <li key={value}>
-          <a href={link(value)} title={`${value}: ${plural(count, unit[0], unit[1])}`}>
+      {rows.map(([value, count]) => {
+        const note = extra?.(value, count)
+        const content = (
+          <>
             <span className="bar-label">{label(value)}</span>
-            <span className="bar-track"><span className={`bar ${tone}`} style={{ width: `calc((100% - 44px) * ${count / longest})` }} /><span className="bar-value">{count}</span></span>
-          </a>
-        </li>
-      ))}
+            <span className="bar-track">
+              {count > 0 && <span className={`bar ${tone}`} style={{ width: `calc((100% - ${extra ? 96 : 44}px) * ${count / longest})` }} />}
+              <span className="bar-value">{count}{note && <span className="muted"> {note}</span>}</span>
+            </span>
+          </>
+        )
+        return (
+          <li key={value}>
+            {count > 0
+              ? <a href={link(value)} title={`${value}: ${plural(count, unit[0], unit[1])}`}>{content}</a>
+              : <div className="bar-row none" title={`${value}: no ${unit[1]}`}>{content}</div>}
+          </li>
+        )
+      })}
     </ul>
   )
 }
 
-function Completeness({ cards, datasets, models }: { cards: LibraryCard[]; datasets: LibraryCard[]; models: LibraryCard[] }) {
+export function Completeness({ cards, datasets, models, base = {} }: { cards: LibraryCard[]; datasets: LibraryCard[]; models: LibraryCard[]; base?: Chosen }) {
   const rows: { label: string; of: LibraryCard[]; group: Scope; has: (card: LibraryCard) => boolean; missing?: Chosen }[] = [
     { label: 'Year of publication', of: cards, group: 'all', has: (card) => card.year !== null, missing: { year: [NOT_STATED] } },
     { label: 'License', of: cards, group: 'all', has: (card) => card.license !== '', missing: { license: [NOT_STATED] } },
@@ -342,7 +367,7 @@ function Completeness({ cards, datasets, models }: { cards: LibraryCard[]; datas
             </span>
           </>
         )
-        const missing = row.missing ? libraryLink({ ...typeFilter(row.group), ...row.missing }) : null
+        const missing = row.missing ? libraryLink({ ...base, ...typeFilter(row.group), ...row.missing }) : null
         return (
           <li key={index}>
             {missing ? <a href={missing} title={`See the ${row.of.length - have} cards that do not state this`}>{content}</a> : <div className="bar-row">{content}</div>}
