@@ -47,6 +47,9 @@ const CHARTS: Chart[] = [
 ]
 
 const distinct = (cards: LibraryCard[], values: (card: LibraryCard) => string[]) => new Set(cards.flatMap(values)).size
+const journalOf = (card: LibraryCard) => (card.journal ? [card.journal] : [])
+const FEW = 5 // a journal with fewer cards than this is a single paper or two, not a source the library draws on
+const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '0%')
 const span = (cards: LibraryCard[]) => {
   const frame = yearFrame(cards)
   return frame ? `${frame.first}–${frame.last}` : '–'
@@ -72,7 +75,8 @@ export default function Compare({ index, failure }: { index: LibraryIndex | null
     { label: 'Dataset cards', of: (side) => side.datasets.length, link: (side) => libraryLink({ ...side.base, type: ['Dataset'] }) },
     { label: 'Model cards', of: (side) => side.models.length, link: (side) => libraryLink({ ...side.base, type: ['Model'] }) },
     { label: 'Model cards with performance results', of: (side) => side.models.filter((card) => card.has_performance).length },
-    { label: 'Journals the cards come from', of: (side) => distinct(side.cards, (card) => (card.journal ? [card.journal] : [])) },
+    { label: `Journals with ${FEW} or more cards`, of: (side) => tally(side.cards, journalOf).filter(([, count]) => count >= FEW).length },
+    { label: 'Journals, proceedings and preprint servers with any card', of: (side) => distinct(side.cards, journalOf) },
     { label: 'Modalities covered', of: (side) => distinct(side.cards, (card) => card.modalities) },
     { label: 'Subspecialties covered', of: (side) => distinct(side.cards, (card) => card.subspecialties) },
     { label: 'Intended uses among the models', of: (side) => distinct(side.models, (card) => card.tasks) },
@@ -122,6 +126,18 @@ export default function Compare({ index, failure }: { index: LibraryIndex | null
             </tbody>
           </table>
         </div>
+        {(() => {
+          // How much of each side comes from its one largest journal: the plainest sign of how narrow or broad the sources are.
+          const [first] = tally(today.cards, journalOf)
+          if (!first) return null
+          const inV2 = v2.cards.filter((card) => card.journal === first[0]).length
+          return (
+            <p className="muted fine">
+              {first[1]} of ATLAS's {today.cards.length} cards ({percent(first[1], today.cards.length)}) come from one journal, {first[0]}.
+              {fresh > 0 && ` With the new cards it is ${inV2} of ${v2.cards.length} (${percent(inV2, v2.cards.length)}).`}
+            </p>
+          )
+        })()}
       </section>
 
       <Pair title="Cards by year of publication" note="The year the dataset or model was published, as the card states it." sides={sides}>

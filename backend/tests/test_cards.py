@@ -99,6 +99,7 @@ def test_every_card_names_the_journal_of_its_paper_in_full():
     assert library.journal_of({}, refs) == "Radiology: Artificial Intelligence"
     assert library.journal_of({"journal": "Sci Data"}, refs) == "Scientific Data"            # the paper a new card was drafted from comes first
     assert library.journal_of({}, [{"Source": "Radiol Artif Intell"}]) == "Radiology: Artificial Intelligence"
+    assert library.journal_of({}, [{"Source": "N Engl J Med. 2020;382(8):727-733"}]) == "New England Journal of Medicine"
     assert library.journal_of({}, [{"Source": "Radiology: Artificial Intelligence. 2024 Jan;6(1):e230132. Published"}]) == "Radiology: Artificial Intelligence"
     assert library.journal_of({}, [{"Source": "arXiv preprint arXiv:1711.05225"}]) == "arXiv"
     assert library.journal_of({}, [{"Source": "medRxiv 2021.02.26.21252537 [preprint]"}]) == "medRxiv"

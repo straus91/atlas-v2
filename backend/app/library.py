@@ -207,6 +207,7 @@ JOURNALS = {"sci data": "Scientific Data", "nat commun": "Nature Communications"
             "npj digit med": "npj Digital Medicine", "insights imaging": "Insights into Imaging", "med image anal": "Medical Image Analysis",
             "nat med": "Nature Medicine", "radiol artif intell": "Radiology: Artificial Intelligence", "nat mach intell": "Nature Machine Intelligence",
             "lancet digit health": "The Lancet Digital Health", "invest radiol": "Investigative Radiology",
+            "n engl j med": "New England Journal of Medicine",
             "proc aaai conf artif intell": "Proceedings of the AAAI Conference on Artificial Intelligence"}
 
 
