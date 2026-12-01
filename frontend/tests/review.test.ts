@@ -27,6 +27,7 @@ describe('the author-reviewed mark', () => {
   it('has its pages in the address', () => {
     expect(parseRoute('#/admin').page).toBe('admin')
     expect(parseRoute('#/compare').page).toBe('compare') // not in the menu, reached by its address
+    expect(parseRoute('#/figures').page).toBe('figures')
     expect(parseRoute('#/validate/abc-DEF_123')).toMatchObject({ page: 'validate', id: 'abc-DEF_123' })
     expect(parseRoute('#/validate').page).toBe('library') // a link without its key leads nowhere special
   })

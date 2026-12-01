@@ -19,6 +19,10 @@ cards ATLAS publishes and shows them differently.
   cards read from atlas.rsna.org, on the right the same cards plus the new ones; a table of
   totals, then each chart drawn twice with the same rows and the same scale. It opens only from
   its address. Like every page it shows a visitor published cards only.
+- **Pictures for slides** (`/#/figures`, not in the menu): the comparison's numbers drawn in the
+  shape of a slide (16:9), on a white, dark or no background: ATLAS today in eight numbers, ATLAS
+  today and with the new cards on one picture, and each comparison alone. "Copy picture" puts a
+  PNG on the clipboard to paste into a presentation; "Download PNG" saves it.
 - **Author review**: a card can carry a gold star, "Author-reviewed". In the **Admin** page an
   administrator switches on validation emails, ticks cards, and their contact persons get a
   personal link. Behind it they either confirm the card with one button or go through it section

@@ -91,7 +91,10 @@ export default function Compare({ index, failure }: { index: LibraryIndex | null
           {fresh > 0 ? <> plus the <a href={libraryLink({ origin: [NEW] })}>{plural(fresh, 'new card', 'new cards')}</a> drafted from published papers</> : null}:
           {' '}{plural(v2.cards.length, 'card', 'cards')} in all. The two charts of a pair show the same rows to the same scale. Every number opens those cards.
         </p>
-        <p className="muted fine">This page is not in the menu. It opens only from its address, so share the address with whoever should see it.</p>
+        <p className="muted fine">
+          This page is not in the menu. It opens only from its address, so share the address with whoever should see it. The same numbers
+          as pictures for slides are under <a href="#/figures">Pictures for slides</a>.
+        </p>
         {fresh === 0 && <p className="banner warn">No new cards are published on this site at the moment, so both sides show the same.</p>}
         {drafts > 0 && (
           <p className="banner warn">

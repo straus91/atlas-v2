@@ -353,3 +353,8 @@ table.side-by-side thead th { font-size: 0.85rem; color: var(--muted); font-weig
 table.side-by-side tbody th { text-align: left; font-weight: 400; }
 table.side-by-side tbody td { font-weight: 600; }
 table.side-by-side tbody td.muted { font-weight: 400; }
+
+/* ------------------------------------------------------------------ pictures for slides (#/figures) */
+.figures .figure { margin-top: 20px; }
+.slide-figure { display: block; width: 100%; height: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.slide-figure.clear { background: #ffffff; border-style: dashed; } /* shown on white here; the picture itself has no background */

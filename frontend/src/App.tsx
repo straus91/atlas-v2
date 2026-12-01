@@ -7,6 +7,7 @@ import Library from './Library.tsx'
 import { getHealth, getLibrary, readAsAdmin } from './library.ts'
 import type { Health, LibraryIndex } from './library.ts'
 import Compare from './Compare.tsx'
+import Figures from './Figures.tsx'
 import Overview from './Overview.tsx'
 import { getSession, signOut } from './review.ts'
 import type { Session } from './review.ts'
@@ -113,6 +114,7 @@ export default function App() {
       {route.page === 'card' && <CardPage id={route.id} onEdit={creator ? edit : null} admin={admin} onChanged={reload} />}
       {route.page === 'overview' && <Overview index={library} failure={failure} />}
       {route.page === 'compare' && <Compare index={library} failure={failure} />}
+      {route.page === 'figures' && <Figures index={library} failure={failure} />}
       {route.page === 'admin' && <Admin session={session} onSession={setSession} tab={route.id} onChanged={reload} />}
       {route.page === 'validate' && <Validate token={route.id} creator={creator} onWide={setWide} />}
       {creator && creatorOpened && (
