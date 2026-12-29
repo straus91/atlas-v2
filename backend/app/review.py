@@ -247,8 +247,12 @@ def admin_notice(*, title: str, review: dict[str, Any], changed: list[dict[str, 
         lines.append("")
     if review.get("comment"):
         lines += ["Their comment:", review["comment"], ""]
-    lines.append("Nothing is published until you give the final OK:" if status in ("edited", "confirmed") else "Read it here:")
-    lines.append(f"{site.rstrip('/')}/#/admin")
+    final_ok = status in ("edited", "confirmed")
+    if site:
+        lines += ["Nothing is published until you give the final OK:" if final_ok else "Read it here:", f"{site.rstrip('/')}/#/admin"]
+    else:           # the site's address is not set, and a link is never guessed
+        lines.append("Nothing is published until you give the final OK, on the Author review page of the site." if final_ok
+                     else "Read it on the Author review page of the site.")
     return f'An author checked "{title}"', "\n".join(lines)
 
 

@@ -99,6 +99,7 @@ export interface AdminData {
   settings: ReviewSettings
   link_days: number
   mail: { configured: boolean; sender: string }
+  site_url: string // this site's public address, for the links in emails; '' when it is not set
   outbox: OutboxMessage[] // newest first
   new_cards: number // cards that are not on ATLAS, added from a file
 }

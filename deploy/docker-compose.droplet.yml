@@ -6,9 +6,16 @@
 # - The site joins the small network the front-door Caddy already shares with the card creator
 #   ("card-creator-front"), under the name "atlas-v2". It has no access to casedeck's services.
 
+# - The site believes the front door about who the visitor is (FORWARDED_ALLOW_IPS). Without
+#   this every visitor would look like the front door itself, and wrong passwords would be
+#   counted for everybody together. It is safe only because no port is open: nothing but the
+#   front door can reach the site, and Caddy replaces whatever address a visitor claims to have.
+
 services:
   atlas:
     ports: !reset []
+    environment:
+      FORWARDED_ALLOW_IPS: "*"
     networks:
       front:
         aliases:

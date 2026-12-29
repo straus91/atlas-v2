@@ -172,11 +172,12 @@ def submit_card(sent: Submission, request: Request) -> dict[str, Any]:
         raise HTTPException(400, str(error)) from None
     title = (library.library_card(card_id) or {}).get("title") or card_id
     log.info("submission: %s kept as a draft", card_id)
-    site = settings.site_url or str(request.base_url).rstrip("/")
+    site = _site(request)
+    where = f"{site}/#/admin/submissions" if site else "It is on the Submissions page of the site."
     who = ", ".join(part for part in (" ".join(sent.name.split()), email) if part) or "someone who left no name"
     reviews.post(settings.mail, to=reviews.settings()["admin_email"], subject=f'A card was submitted: "{title}"',
                  body=f'A card was sent from the Creator page by {who}.\n\n"{title}"\n\nIt is a draft: visitors do not see it until you '
-                      f"publish it.\n\n{site}/#/admin/submissions", about=title, kind="notice")
+                      f"publish it.\n\n{where}", about=title, kind="notice")
     return {"ok": True, "title": title}
 
 
@@ -265,7 +266,7 @@ def validation_answer(token: str, answer: Answer, request: Request) -> dict[str,
         raise HTTPException(400, str(error)) from None
     log.info("review: the contact of %s answered: %s", card_id, state["status"])
     title = (record.get("facts") or {}).get("title") or record.get("title") or card_id
-    subject, body = review.admin_notice(title=title, review=state, changed=changed, site=settings.site_url or str(request.base_url).rstrip("/"))
+    subject, body = review.admin_notice(title=title, review=state, changed=changed, site=_site(request))
     reviews.post(settings.mail, to=reviews.settings()["admin_email"], subject=subject, body=body, about=title, kind="notice")
     return _contact_view(state, record)
 
@@ -275,7 +276,8 @@ ADMIN_COOKIE = "atlas_admin"
 SESSION_HOURS = 12
 _admin_lock = threading.Lock()
 _sessions: dict[str, float] = {}      # cookie value -> when it stops working
-_failed_logins: list[float] = []
+WRONG_PASSWORDS, LOCKED_SECONDS = 5, 900
+_failed_logins: dict[str, list[float]] = {}     # visitor -> when each wrong password was typed
 
 
 def _signed_in(request: Request) -> bool:
@@ -304,14 +306,20 @@ def admin_session(request: Request) -> dict[str, Any]:
 def admin_login(login: Login, request: Request, response: Response) -> dict[str, Any]:
     if not settings.admin_password:
         raise HTTPException(503, "The admin view is not set up on this site.")
+    # Wrong passwords are counted for each visitor apart. Counted for everyone together, as they
+    # once were, anybody could keep the administrator out by typing five wrong passwords.
+    visitor = request.client.host if request.client else "unknown"
     with _admin_lock:
-        recent = [at for at in _failed_logins if at > time.time() - 900]
-        _failed_logins[:] = recent
-        if len(recent) >= 5:
+        since = time.time() - LOCKED_SECONDS
+        for who in [who for who, times in _failed_logins.items() if all(at <= since for at in times)]:
+            del _failed_logins[who]
+        recent = [at for at in _failed_logins.get(visitor, []) if at > since]
+        if len(recent) >= WRONG_PASSWORDS:
             raise HTTPException(429, "Too many wrong passwords. Wait 15 minutes and try again.")
         if not hmac.compare_digest(login.password.encode(), settings.admin_password.encode()):
-            _failed_logins.append(time.time())
+            _failed_logins[visitor] = [*recent, time.time()]
             raise HTTPException(401, "That is not the password.")
+        _failed_logins.pop(visitor, None)
         cookie = secrets.token_urlsafe(32)
         for old in [key for key, until in _sessions.items() if until < time.time()]:
             del _sessions[old]
@@ -340,6 +348,18 @@ def _admin_view(state: dict[str, Any] | None, card: dict[str, Any]) -> dict[str,
             "differences": review.differences(card, revision) if revision else []}
 
 
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _site(request: Request) -> str:
+    """This site's public address, for the links in emails: SITE_URL. The address a request
+    arrived on is whatever its sender says it is, so a link built from it could lead anywhere;
+    it is used only on a developer's own machine. "" when the address is not known."""
+    if settings.site_url:
+        return settings.site_url
+    return str(request.base_url).rstrip("/") if request.url.hostname in LOCAL_HOSTS else ""
+
+
 def _card_or_404(card_id: str) -> dict[str, Any]:
     record = library.library_card(card_id)
     if record is None or record["facts"] is None:
@@ -348,7 +368,7 @@ def _card_or_404(card_id: str) -> dict[str, Any]:
 
 
 @app.get("/api/admin/reviews", dependencies=[Depends(require_admin)])
-def admin_reviews() -> dict[str, Any]:
+def admin_reviews(request: Request) -> dict[str, Any]:
     """Every card with the people it names as contact and where its review stands."""
     saved = reviews.all()
     rows = []
@@ -359,7 +379,7 @@ def admin_reviews() -> dict[str, Any]:
         rows.append({"id": facts["id"], "title": facts["title"], "type": facts["type"], "draft": facts["draft"],
                      "contacts": review.contacts_of(record["card"]), "review": _admin_view(saved.get(facts["id"]), record["card"])})
     return {"cards": rows, "settings": reviews.settings(), "link_days": review.LINK_DAYS, "outbox": reviews.outbox(),
-            "new_cards": library.new_card_count(),
+            "new_cards": library.new_card_count(), "site_url": _site(request),
             "mail": {"configured": settings.mail.configured, "sender": settings.mail.sender if settings.mail.configured else ""}}
 
 
@@ -392,7 +412,7 @@ def admin_test_email(test: TestEmail, request: Request) -> dict[str, Any]:
         raise HTTPException(400, f'"{to}" is not an email address.')
     if not settings.mail.configured:
         raise HTTPException(400, "No mail server is set up on this site, so there is nothing to test.")
-    site = settings.site_url or str(request.base_url).rstrip("/")
+    site = _site(request) or "ATLAS V2"
     body = (f"This is a test from {site}.\n\nIf you are reading it, the site can send email. Requests to the contacts of cards, "
             "and the notes to you when they answer, come from this same address.\n\nThere is nothing to do with this message.")
     sent, problem = reviews.post(settings.mail, to=to, subject="Test email from ATLAS V2", body=body, about="", kind="test")
@@ -415,7 +435,10 @@ def admin_request(asked: AskMany, request: Request) -> dict[str, Any]:
     """Ask the contacts of the chosen cards to check them. One card failing does not stop the others."""
     if not reviews.settings()["emails_enabled"]:
         raise HTTPException(400, "Validation emails are switched off. Switch them on first.")
-    site = settings.site_url or str(request.base_url).rstrip("/")
+    site = _site(request)
+    if not site:
+        raise HTTPException(400, "This site does not know its own public address, so it cannot make the personal links. "
+                                 "Set SITE_URL in the .env file to the address people open and restart.")
     results = []
     for ask in asked.cards:
         record = library.library_card(ask.id)

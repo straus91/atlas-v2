@@ -179,6 +179,12 @@ function Desk({ onSignedOut, onMarksChanged }: { onSignedOut: () => void; onMark
             <span className="muted block">Lets you tick cards in the list and ask their contact persons to check them.</span>
           </span>
         </label>
+        {!data.site_url && (
+          <p className="banner bad">
+            This site does not know its own public address, so it cannot make personal links or put a link in the notes it sends you.
+            Set SITE_URL in the site's .env file to the address people open, then restart the site.
+          </p>
+        )}
         {emails && (
           <>
             <p className={`banner ${data.mail.configured ? 'ok' : 'warn'}`}>

@@ -21,7 +21,7 @@ class Settings:
     data_dir: Path                # where the copy of the cards is kept
     static_dir: Path              # the built web pages
     admin_password: str           # opens the admin view; "" = the site has no admin view
-    site_url: str                 # this site's public address, for the links in emails ("" = as the browser sees it)
+    site_url: str                 # this site's public address, for the links in emails ("" = unknown: no links are made)
     mail: Mail                    # the mail server validation emails go through (no host = nothing is sent)
     # Only used by the one-off reading tool (python -m app.results); the site itself never calls AI.
     reader_model: str

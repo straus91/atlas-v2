@@ -142,6 +142,42 @@ def test_the_admin_view_is_off_without_a_password_and_locks_after_wrong_guesses(
     assert client.get("/api/admin/reviews").status_code == 503
 
 
+def test_wrong_passwords_lock_out_the_one_who_typed_them_and_nobody_else(site):
+    client, _ = site
+    stranger = TestClient(main.app, client=("203.0.113.9", 50000))
+    for _ in range(5):
+        assert stranger.post("/api/admin/login", json={"password": "guess"}).status_code == 401
+    assert stranger.post("/api/admin/login", json={"password": PASSWORD}).status_code == 429     # the stranger is locked out
+    assert client.post("/api/admin/login", json={"password": "typo"}).status_code == 401         # the administrator is not
+    assert client.post("/api/admin/login", json={"password": PASSWORD}).status_code == 200
+    assert "testclient" not in main._failed_logins                                              # a right password clears the count
+
+
+def test_a_link_is_never_built_from_the_address_a_request_claims(site):
+    client, sent = site
+    main.settings = dataclasses.replace(main.settings, site_url="")
+    sign_in(client)
+    client.put("/api/admin/settings", json={"emails_enabled": True, "admin_email": "admin@example.org"})
+    forged = {"Host": "evil.example.com"}
+    assert client.get("/api/admin/reviews", headers=forged).json()["site_url"] == ""
+    refused = client.post("/api/admin/reviews/request", headers=forged, json={"cards": [{"id": IDS[0], "email": "jane@example.org"}]})
+    assert refused.status_code == 400 and "SITE_URL" in refused.json()["detail"] and sent == []
+    assert main.reviews.get(IDS[0]) is None                                         # no link was made at all
+
+    # a contact answers through a forged address: the note to the administrator carries no link to it
+    main.settings = dataclasses.replace(main.settings, site_url="https://atlas.example.org")
+    client.post("/api/admin/reviews/request", json={"cards": [{"id": IDS[0], "email": "jane@example.org"}]})
+    token = main.reviews.get(IDS[0])["token"]
+    main.settings = dataclasses.replace(main.settings, site_url="")
+    sent.clear()
+    assert client.post(f"/api/validate/{token}", headers=forged, json={"correct": True, "name": "Jane"}).status_code == 200
+    note = sent[-1]["body"]
+    assert "evil.example.com" not in note and "http" not in note and "Author review page of the site" in note
+
+    # on a developer's own machine the address of the request is good enough
+    assert client.get("/api/admin/reviews", headers={"Host": "localhost:8001"}).json()["site_url"] == "http://localhost:8001"
+
+
 def test_a_test_email_goes_to_the_address_given_and_says_why_when_it_cannot(site, monkeypatch):
     client, sent = site
     assert client.post("/api/admin/test-email", json={"to": "me@example.org"}).status_code == 401
